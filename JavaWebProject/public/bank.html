@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank Simulator: Java Module 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm fintech with sharp alerts; IDEA: a bank's transaction monitor: every request traced through try/catch, alerts fan out on threads
+   PICTURE: the live exception-flow trace beside the transfer form, then the thread timeline
+   COLOUR/TYPE: ice ground, deep ink, one hot pink for exceptions; Space Grotesk + Inter + JetBrains Mono
+   LAYOUT: simulator first, then program, concepts, how the page works */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e3f4fa);--card:light-dark(#ffffff,#0b3243);--line:light-dark(#b5d8e4,#1c4c60);--pink:#ff2e7e;--ok:light-dark(#0a8f6a,#3fdcaa);--slate:light-dark(#2e6f8e,#7ec3e0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;line-height:1.08;text-wrap:balance;margin:0 0 .4em}h2{font-size:clamp(28px,4vw,40px)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:'JetBrains Mono',monospace;font-size:.88em}html{scroll-padding-top:72px}
+button,input,select{font:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-bottom:0}.top h1{font-size:clamp(32px,5vw,52px)}.top p{max-width:62ch;margin:0}
+.tag{display:inline-block;background:var(--ink);color:var(--bg);border-radius:4px;padding:2px 10px;font-size:14px;margin-bottom:10px}
+nav.scroll{display:flex;gap:8px;padding-block:18px}
+nav a{flex:none;color:var(--ink);text-decoration:none;border-bottom:3px solid var(--line);padding:8px 12px;min-height:44px;display:flex;align-items:center;font-weight:600}
+nav a:hover{border-color:var(--pink)}
+</style>
+<header class="band top wrap">
+  <span class="tag">25BCS302 · Module 4 · Case study</span>
+  <h1>Online Banking Transaction and Notification System</h1>
+  <p>Send money between two sample accounts. Each request is traced through <code>try</code>, <code>catch</code> and <code>finally</code>, and successful transfers send alerts on separate threads.</p>
+</header>
+
+<style>
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start}
+@media(max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.accts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.acct{border-radius:14px;padding:12px 14px;background:var(--ink);color:var(--bg)}
+.acct small{display:block;opacity:.75;font-size:13px}.acct b{font:700 clamp(22px,3vw,30px) 'Space Grotesk',sans-serif;white-space:nowrap}
+.acct.flash{animation:af .9s}@keyframes af{0%{box-shadow:0 0 0 0 var(--pink)}100%{box-shadow:0 0 0 14px transparent}}
+label{font-size:14px;font-weight:600;display:block;margin-bottom:4px}
+.amt{display:flex;gap:8px}.amt input{flex:1;min-height:48px;font-size:18px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+.btn{border:0;border-radius:12px;min-height:48px;padding:8px 18px;font-weight:600;background:var(--pink);color:#fff}
+.btn.i{background:var(--ink);color:var(--bg)}.btn.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;min-height:40px;padding:4px 12px;font-size:14px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px;min-height:44px}.chk input{width:20px;height:20px}
+.flow{font:13.5px/1.5 'JetBrains Mono',monospace;display:grid;gap:4px}
+.blk{border-left:4px solid var(--line);border-radius:4px;padding:5px 10px;background:var(--bg);opacity:.55;transition:all .25s;white-space:pre-wrap}
+.blk.in{margin-left:22px}.blk.run{opacity:1;border-color:var(--ok)}.blk.boom{opacity:1;border-color:var(--pink);background:color-mix(in srgb,var(--pink) 14%,var(--bg))}.blk.fin{opacity:1;border-color:var(--slate)}.blk.skip{opacity:.3;text-decoration:line-through}
+.blk em{font-style:normal;float:right;font-family:Inter,sans-serif;font-size:12px;font-weight:600}
+.verdict{margin-top:12px;font-weight:600;min-height:1.6em}
+.small{font-size:14px;opacity:.8}
+.term{background:#031820;color:#c9f3e4;border-radius:10px;padding:10px 12px;font:12.5px/1.5 'JetBrains Mono',monospace;white-space:pre;overflow-x:auto;margin:10px 0 0}
+.term .e{color:#ff8fb6}
+</style>
+<section id="try" class="band"><div class="wrap">
+  <h2>Open the simulator</h2>
+  <p class="small" style="margin-top:-6px">Sample accounts with made-up balances. Nothing here is a real bank.</p>
+  <div class="sim">
+    <div class="card">
+      <div class="accts"><div class="acct" id="A"><small>ACC-1001 (from)</small><b id="balA"></b></div><div class="acct" id="B"><small>ACC-2002 (to)</small><b id="balB"></b></div></div>
+      <form id="tf" novalidate>
+        <label for="amt">Amount (typed as text, then parsed)</label>
+        <div class="amt"><input id="amt" value="1500" autocomplete="off" inputmode="decimal"><button class="btn" type="submit">Transfer</button></div>
+      </form>
+      <div class="chips" aria-label="Sample requests"><button data-v="1500">1500 (works)</button><button data-v="9000">9000 (too much)</button><button data-v="-50">-50 (invalid)</button><button data-v="abc">abc (not a number)</button></div>
+      <label class="chk"><input type="checkbox" id="nocatch"> Remove the catch blocks (see an uncaught exception)</label>
+      <div class="chips"><button class="btn g" id="aio" type="button">daily[5] on a 2-item array</button><button class="btn g" id="div0" type="button">100 / 0</button><button class="btn g" id="reset" type="button">Reset balances</button></div>
+      <div class="term" id="console">Console output appears here.</div>
+    </div>
+    <div class="card">
+      <h3>Exception flow of the last request</h3>
+      <div class="flow" id="flow"></div>
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.threads{margin-top:0}
+.tl{display:grid;gap:8px;margin-top:10px}
+.trow{display:grid;grid-template-columns:150px minmax(0,1fr) 140px;gap:10px;align-items:center}
+@media(max-width:600px){.trow{grid-template-columns:96px minmax(0,1fr)}.trow .st{grid-column:2}}
+.tname{font-weight:600;font-size:14px;line-height:1.2}.tname small{display:block;font-weight:400;opacity:.75}
+.track{position:relative;height:30px;background:var(--bg);border-radius:8px;overflow:hidden}
+.seg{position:absolute;top:4px;bottom:4px;border-radius:5px}
+.seg.r{background:var(--ok)}.seg.w{background:repeating-linear-gradient(45deg,var(--slate) 0 6px,transparent 6px 10px);opacity:.7}.seg.m{background:var(--pink)}
+.st{font:600 12px 'JetBrains Mono',monospace;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 8px;text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-top:10px}.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.phone{display:grid;gap:8px;margin-top:14px}
+.toast{background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 12px;font-size:14px;animation:tin .3s}
+.toast b{color:var(--pink)}@keyframes tin{from{transform:translateY(8px);opacity:0}}
+#lens{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+#lens li{background:var(--bg);border-radius:8px;padding:6px 10px;border-left:4px solid var(--line)}#lens li:first-child{border-left-color:var(--pink)}
+.two2{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}@media(max-width:900px){.two2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap two2">
+  <div class="card threads">
+    <h3>Notification threads</h3>
+    <p class="small">After a successful transfer, the Java request thread starts three real threads and <code>join()</code>s them. This is the timeline Java recorded, replayed 3× slower. The order of messages can change from run to run.</p>
+    <div class="tl" id="tl"></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>RUNNABLE (working)</span><span><i style="background:repeating-linear-gradient(45deg,var(--slate) 0 4px,transparent 4px 7px)"></i>TIMED_WAITING (sleep)</span><span><i style="background:var(--pink)"></i>request thread WAITING in join()</span></div>
+    <div class="phone" id="phone"></div>
+  </div>
+  
+</div></section>
+
+<script src="js/common.js"></script>
+<script src="js/bank.js"></script>
+</body>
+</html>

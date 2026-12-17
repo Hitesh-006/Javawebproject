@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Show: Java Module 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, cheerful game show; IDEA: a TV quiz buzzer board
+   PICTURE: the live quiz card with big A-D buzzers and a score lamp row
+   COLOUR/TYPE: signal yellow ground, black panels, red buzzer accent; Rubik + JetBrains Mono
+   LAYOUT: quiz first, then code, concepts grouped by syllabus heading, then how the page works */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#17140c);--ink:light-dark(#17120a,#fff4cc);--panel:light-dark(#17120a,#0d0b06);--pink:#ff4f5e;--blue:#3d6bff;--soft:light-dark(#fff2b8,#262012);--line:light-dark(#17120a,#5b4e22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0 0 .4em}h2{font-size:clamp(28px,4vw,40px);font-weight:800}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+button{font:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;padding-bottom:0}
+.top h1{font-size:clamp(32px,5vw,52px);font-weight:800}.top p{margin:0;max-width:60ch}
+.tag{display:inline-block;background:var(--panel);color:#ffd23f;border-radius:999px;padding:2px 12px;font-size:14px;margin-bottom:10px}
+nav.scroll{display:flex;gap:8px;padding:14px max(5vw,16px);position:relative}
+nav a{flex:none;color:var(--ink);text-decoration:none;border:2px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:500;min-height:44px;display:flex;align-items:center}
+nav a:hover{background:var(--panel);color:#ffd23f}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5;background:var(--bg)}}
+</style>
+<header class="band top wrap">
+  <div><span class="tag">25BCS302 · Module 1 · Case study</span><h1>Simple Quiz Application</h1>
+  <p>Answer five Java questions. Every answer is checked by the Java program on the server.</p></div>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--panel);color:#fff4cc;border-radius:22px;padding:clamp(18px,3vw,32px);box-shadow:0 10px 0 rgba(0,0,0,.25);position:relative}
+.lamps{display:flex;gap:8px;margin-bottom:18px}.lamp{flex:1;height:12px;border-radius:6px;background:#3a3420}
+.lamp.ok{background:#5ce08a}.lamp.bad{background:var(--pink)}.lamp.skip{background:#8a8a8a}.lamp.now{background:#ffd23f}
+.qmeta{display:flex;justify-content:space-between;font-size:14px;opacity:.8;margin-bottom:6px}
+.q{font-size:clamp(22px,3vw,30px);font-weight:700;margin:0 0 20px;min-height:2.2em}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:#2a2412;color:#fff4cc;border:2px solid #4a4124;border-radius:14px;padding:14px;min-height:60px;font-size:17px;transition:transform .12s}
+.opt:hover:not(:disabled){transform:translateY(-2px);border-color:#ffd23f}
+.opt b{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--pink);color:#fff;font-weight:800}
+.opt.right{background:#1f5a35;border-color:#5ce08a}.opt.wrong{background:#5a1f26;border-color:var(--pink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{border:0;border-radius:12px;padding:10px 18px;min-height:44px;font-weight:700;background:#ffd23f;color:#17120a}
+.btn.ghost{background:transparent;color:#fff4cc;border:2px solid #4a4124}
+.fb{min-height:1.6em;margin-top:14px;font-weight:500}
+.side{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--soft);border:2px solid var(--line);border-radius:18px;padding:18px}
+.score{font-size:clamp(40px,6vw,64px);font-weight:800;line-height:1}
+.mini{font-size:14px;opacity:.85}
+#lens{list-style:none;margin:8px 0 0;padding:0;font-size:14px;display:grid;gap:6px}
+#lens li{background:var(--bg);border-radius:8px;padding:6px 10px;border-left:4px solid var(--pink)}
+#lens li:first-child{border-left-color:var(--blue);font-weight:500}
+#lens code,.fb code,.res code{font-family:'JetBrains Mono',monospace;font-size:.92em}
+.res table{width:100%;border-collapse:collapse;margin-top:10px}.res td{padding:6px 4px;border-bottom:1px solid #4a4124}.res td:last-child{text-align:right;white-space:nowrap}
+.bar{font-family:'JetBrains Mono',monospace;letter-spacing:2px}
+</style>
+<section id="try" class="band"><div class="wrap">
+  <h2>Play the quiz</h2>
+  <p class="mini" style="margin-top:-6px">Tip: use keys A–D to answer, S to skip, Q to quit. Any other key is "invalid input".</p>
+  <div class="stage">
+    <div class="board" aria-live="polite">
+      <div class="lamps" id="lamps"></div>
+      <div class="qmeta"><span id="qnum"></span><span id="timer">0 s</span></div>
+      <p class="q" id="qtext"></p>
+      <div class="opts" id="opts"></div>
+      <p class="fb" id="fb"></p>
+      <div class="row"><button class="btn ghost" id="skip">Skip (S)</button><button class="btn ghost" id="quit">Quit (Q)</button><button class="btn" id="next" hidden>Next question</button></div>
+    </div>
+    <div class="side">
+      <div class="card"><div class="mini">Score (4 marks each)</div><div class="score" id="score">0 / 20</div><div class="mini" id="stats">Correct 0 · Skipped 0</div></div>
+    </div>
+  </div>
+</div></section>
+
+<script src="js/common.js"></script>
+<script src="js/quiz.js"></script>
+</body>
+</html>

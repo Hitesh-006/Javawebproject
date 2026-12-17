@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Shop: Java Module 5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively market stall, clear prices; IDEA: a shop wall of hanging price tags, one tag = one Product object
+   PICTURE: the live shop: enum category chips, price-tag product grid, cart of Pair<Product,Integer>, order status track
+   COLOUR/TYPE: plum fields, white tags, price-tag yellow accent; Outfit + JetBrains Mono
+   LAYOUT: shop first, then program, concepts, how the page works */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1c0b29);--ink:light-dark(#22102f,#f6ecff);--plum:light-dark(#4a1d6b,#6c32a0);--soft:light-dark(#f5eefa,#2a1240);--line:light-dark(#dccbe9,#46245f);--tag:#ffd400;--red:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0 0 .4em}h2{font-size:clamp(28px,4vw,40px);font-weight:800}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:'JetBrains Mono',monospace;font-size:.86em}html{scroll-padding-top:72px}
+button,input{font:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--plum);color:#fff;padding-bottom:0}
+.hero h1{font-size:clamp(32px,5vw,52px);font-weight:800}.hero p{max-width:62ch;margin:0}
+.tag{display:inline-block;background:var(--tag);color:#22102f;border-radius:4px 14px 14px 4px;padding:2px 14px 2px 10px;font-size:14px;font-weight:700;margin-bottom:10px}
+nav.scroll{display:flex;gap:8px;padding-block:18px}
+nav a{flex:none;color:#fff;text-decoration:none;border:2px solid rgba(255,255,255,.4);border-radius:999px;padding:8px 16px;min-height:44px;display:flex;align-items:center;font-weight:500}
+nav a:hover{background:var(--tag);color:#22102f;border-color:var(--tag)}
+</style>
+<header class="band hero"><div class="wrap">
+  <span class="tag">25BCS302 · Module 5 · Case study</span>
+  <h1>E-Commerce Product and Order Management System</h1>
+  <p>A small working shop. Categories and order statuses are enums, prices and stock are wrapper objects, and the cart is a list of generic <code>Pair&lt;Product, Integer&gt;</code>.</p>
+</div></header>
+
+<style>
+.shop{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.shop{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;min-height:44px;padding:6px 14px;font-weight:500}
+.chip.on{background:var(--plum);border-color:var(--plum);color:#fff}
+.vo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px;font-size:15px}
+.vo input{min-height:44px;font-size:16px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;width:150px;background:var(--bg);color:var(--ink)}
+.btn{border:0;border-radius:10px;min-height:44px;padding:8px 16px;font-weight:700;background:var(--plum);color:#fff}
+.btn.y{background:var(--tag);color:#22102f}.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.msg{font:13px/1.5 'JetBrains Mono',monospace;min-height:1.5em;margin:-8px 0 12px;white-space:pre-wrap}.msg.e{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:16px}
+.pt{position:relative;background:var(--soft);border:2px solid var(--line);border-radius:6px 22px 22px 6px;padding:16px 16px 14px 34px;display:flex;flex-direction:column;gap:6px;animation:sw .4s}
+@keyframes sw{from{transform:rotate(-3deg);opacity:0}}
+.pt::before{content:'';position:absolute;left:12px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+.pt .cat{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--plum)}
+:root[data-theme=dark] .pt .cat{color:#d9b3ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .pt .cat{color:#d9b3ff}}
+.pt h3{font-size:18px;margin:0}
+.price{font-size:26px;font-weight:800;white-space:nowrap}
+.price small{font-size:13px;font-weight:500;opacity:.75}
+.stock{font-size:13px}.stock.out{color:var(--red);font-weight:700}
+.addrow{display:flex;gap:6px;margin-top:auto}
+.addrow input{width:64px;min-height:44px;font-size:16px;border:2px solid var(--line);border-radius:8px;text-align:center;background:var(--bg);color:var(--ink)}
+.addrow .btn{flex:1;padding:6px 10px}
+.side{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--soft);border:2px solid var(--line);border-radius:18px;padding:16px}
+.panel h3{font-size:20px}
+.cart{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cart li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:15px}
+.cart li span:nth-child(2),.cart li span:nth-child(3){white-space:nowrap}
+.cart button{border:0;background:none;color:var(--red);min-height:36px;min-width:36px;font-size:18px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:15px}
+.tot b{font-size:30px;white-space:nowrap}
+.sw{display:flex;gap:8px;align-items:center;margin-top:8px;min-height:44px;font-size:15px}.sw input{width:20px;height:20px}
+.track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.stp{text-align:center;font-size:12px;line-height:1.25}
+.stp i{display:block;height:10px;border-radius:5px;background:var(--line);margin-bottom:6px}
+.stp.done i{background:var(--plum)}.stp.now i{background:var(--tag)}
+.stp b{display:block;font:600 11px 'JetBrains Mono',monospace}
+#lens{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+#lens li{background:var(--bg);border-radius:8px;padding:6px 10px;border-left:4px solid var(--line)}#lens li:first-child{border-left-color:var(--tag)}
+.small{font-size:14px;opacity:.8}
+.empty{font-size:14px;opacity:.75}
+</style>
+<section id="try" class="band"><div class="wrap">
+  <h2>Open the shop</h2>
+  <div class="shop">
+    <div>
+      <div class="chips" id="cats" aria-label="Category filter"></div>
+      <form class="vo" id="vof"><label for="vin"><code>Category.valueOf(</code></label><input id="vin" value="BOOKS" autocomplete="off"><code>)</code><button class="btn g" type="submit">Run</button></form>
+      <p class="msg" id="vmsg"></p>
+      <p class="small" style="margin-top:-6px">Sample products. The catalog, cart and orders all live in the Java program.</p>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="side">
+      <div class="panel">
+        <h3>Cart: ArrayList&lt;Pair&lt;Product, Integer&gt;&gt;</h3>
+        <p class="msg" id="smsg"></p>
+        <ul class="cart" id="cart"></ul>
+        <label class="sw"><input type="checkbox" id="exp"> Express delivery (Boolean, +Rs 99)</label>
+        <div class="tot"><span>Total (Double)</span><b id="total">Rs 0</b></div>
+        <button class="btn y" id="place" style="width:100%;margin-top:10px">Place order</button>
+      </div>
+      <div class="panel" id="orderBox" hidden>
+        <h3 id="oid">Order</h3>
+        <div class="track" id="track"></div>
+        <p class="small" id="olabel"></p>
+        <button class="btn" id="nextSt">status.next()</button>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<script src="js/common.js"></script>
+<script src="js/shop.js"></script>
+</body>
+</html>

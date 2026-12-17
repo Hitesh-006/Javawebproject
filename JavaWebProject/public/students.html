@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Records: Java Module 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tidy, friendly college office; IDEA: a wall of student ID cards, one card = one object
+   PICTURE: the live register: a form that "calls the constructor" and the ID cards it creates
+   COLOUR/TYPE: white ground, cobalt blue fields, lanyard-yellow accent; Archivo + JetBrains Mono
+   LAYOUT: register first, then program, concepts, how the page works */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1030);--ink:light-dark(#0e1433,#e8ecff);--blue:light-dark(#2643e9,#4f6bff);--soft:light-dark(#eef1ff,#141a45);--line:light-dark(#cdd4ff,#2a3270);--yel:#ffc93c;--red:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0 0 .4em}h2{font-size:clamp(28px,4vw,40px);font-weight:800}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:'JetBrains Mono',monospace;font-size:.9em}html{scroll-padding-top:72px}
+[hidden]{display:none!important}button,input,select{font:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--blue);color:#fff;padding-bottom:0}
+.hero h1{font-size:clamp(32px,5vw,52px);font-weight:800}.hero p{max-width:62ch;margin:0;opacity:.95}
+.tag{display:inline-block;background:var(--yel);color:#0e1433;border-radius:6px;padding:2px 10px;font-size:14px;font-weight:700;margin-bottom:10px}
+nav.scroll{display:flex;gap:8px;padding-block:18px}
+nav a{flex:none;color:#fff;text-decoration:none;border:2px solid rgba(255,255,255,.45);border-radius:10px;padding:8px 14px;min-height:44px;display:flex;align-items:center;font-weight:500}
+nav a:hover{background:#fff;color:var(--blue)}
+</style>
+<header class="band hero"><div class="wrap">
+  <span class="tag">25BCS302 · Module 2 · Case study</span>
+  <h1>Students Record Management Using Objects</h1>
+  <p>Each student you add is a new <code>Student</code> object, drawn as an ID card. Add, edit, compare and delete students, and print their report cards.</p>
+</div></header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel h3{font-size:20px}
+.f{display:grid;gap:4px;margin-bottom:10px}.f label{font-size:14px;font-weight:500}
+.f input,.f select{min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+.m3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink);min-height:44px;font-size:14px;padding:6px}
+.seg button.on{background:var(--blue);color:#fff}
+.btn{border:0;border-radius:10px;min-height:44px;padding:8px 16px;font-weight:700;background:var(--blue);color:#fff}
+.btn.y{background:var(--yel);color:#0e1433}.btn.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.err{color:var(--red);font-size:14px;min-height:1.4em;margin:6px 0 0}
+.static{display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;margin-bottom:14px;flex-wrap:wrap}
+.static b{font-size:34px;line-height:1}.static span{font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.idc{background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 6px 0 var(--line);position:relative;animation:pop .35s}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.idc.gone{animation:gone .5s forwards}@keyframes gone{to{transform:translateY(20px) rotate(-4deg);opacity:0}}
+.idc header{background:var(--blue);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;font-size:13px}
+.idc .body{padding:12px 14px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px}
+.av{width:52px;height:52px;border-radius:12px;background:var(--yel);color:#0e1433;display:grid;place-items:center;font-weight:800;font-size:22px}
+.idc dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;font-size:14px}.idc dt{opacity:.65}.idc dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.idc .acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 14px}
+.idc .acts button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;min-height:40px;padding:4px 10px;font-size:13px}
+.idc.sel{outline:3px solid var(--yel)}
+.refs{position:absolute;top:44px;right:10px;display:flex;flex-direction:column;gap:4px;align-items:end}
+.refs i{font-style:normal;background:var(--yel);color:#0e1433;font:600 12px 'JetBrains Mono',monospace;border-radius:6px;padding:1px 6px}
+.lensbox{margin-top:16px}
+#lens{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+#lens li{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}#lens li:first-child{border-color:var(--blue);border-width:2px}
+.out{background:#0e1433;color:#dfe5ff;border-radius:12px;padding:12px;font:13px/1.5 'JetBrains Mono',monospace;white-space:pre;overflow-x:auto;margin:10px 0 0;min-height:60px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:18px}
+.small{font-size:14px;opacity:.8}
+</style>
+<section id="try" class="band"><div class="wrap">
+  <h2>Use the register</h2>
+  <div class="app">
+    <form class="panel" id="form" novalidate>
+      <h3>new Student(...)</h3>
+      <div class="seg" role="group" aria-label="Constructor"><button type="button" class="on" data-k="4">4-argument constructor</button><button type="button" data-k="2">2-argument constructor</button></div>
+      <div class="f"><label for="usn">USN (10 characters, final)</label><input id="usn" maxlength="10" placeholder="1AM24CS042" autocomplete="off"></div>
+      <div class="f"><label for="nm">Name</label><input id="nm" placeholder="Meera" autocomplete="off"></div>
+      <div class="f four"><label for="br">Branch</label><select id="br"><option>CSE</option><option>ISE</option><option>AIML</option><option>ECE</option><option>MECH</option></select></div>
+      <div class="f four"><label for="ph">Phone</label><input id="ph" inputmode="numeric" placeholder="9876543210" autocomplete="off"></div>
+      <div class="f"><label>Marks in 3 subjects: setMarks(a, b, c)</label><div class="m3"><input id="k1" inputmode="numeric" aria-label="Mark 1" placeholder="80"><input id="k2" inputmode="numeric" aria-label="Mark 2" placeholder="75"><input id="k3" inputmode="numeric" aria-label="Mark 3" placeholder="90"></div></div>
+      <button class="btn" type="submit">Create object</button>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+    <div>
+      <div class="static"><b id="count">0</b><span><code>Student.count</code>: a <code>static</code> field, one copy shared by every object. It goes up in the constructor.</span></div>
+      <p class="small" style="margin-top:0">Three sample students are preloaded, the same ones as in the Java program.</p>
+      <div class="cards" id="cards"></div>
+      <div class="tools">
+        <div class="panel"><h3>Compare two objects</h3><p class="small">Tap “Select” on two cards. This passes one object as a parameter to the other’s methods.</p><div class="out" id="cmp">Select two students…</div></div>
+        <div class="panel"><h3>Output from Java</h3><p class="small">Results of your last action. “Print all reports” uses the inner class <code>s.new ReportCard()</code>.</p><button class="btn y" id="report" type="button">Print all reports</button><div class="out" id="rep"></div></div>
+      </div>
+      
+    </div>
+  </div>
+</div></section>
+
+<script src="js/common.js"></script>
+<script src="js/students.js"></script>
+</body>
+</html>

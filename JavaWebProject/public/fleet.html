@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vehicle Depot: Java Module 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, road-sign clear; IDEA: a highway depot: signs show the class tree, lanes hold the fleet
+   PICTURE: the class-hierarchy sign board above live road lanes where vehicles drive at their own speed
+   COLOUR/TYPE: highway blue fields, white, traffic-cone orange accent; Overpass (the highway-sign face) + JetBrains Mono
+   LAYOUT: depot first, then program, concepts, how the page works */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1420);--ink:light-dark(#0d1b2a,#e6eef8);--hw:light-dark(#1557b0,#2a6fd0);--soft:light-dark(#edf3fb,#122133);--line:light-dark(#c9d8ec,#26405e);--cone:#ff6b1a;--road:light-dark(#3a3f47,#1d2229)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0 0 .4em}h2{font-size:clamp(28px,4vw,40px);font-weight:800}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:'JetBrains Mono',monospace;font-size:.88em}html{scroll-padding-top:72px}
+button{font:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--cone);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="car" viewBox="0 0 120 50"><path d="M8 34 L14 20 Q18 12 30 12 L70 12 Q80 12 88 20 L100 28 L112 30 Q116 31 116 36 L116 40 L8 40 Z" fill="currentColor"/><path d="M34 16 L64 16 L64 27 L26 27 Z M68 16 Q78 16 84 27 L68 27 Z" fill="#cfe3ff" opacity=".9"/><circle cx="32" cy="41" r="8" fill="#111"/><circle cx="32" cy="41" r="3.5" fill="#bbb"/><circle cx="92" cy="41" r="8" fill="#111"/><circle cx="92" cy="41" r="3.5" fill="#bbb"/></symbol>
+  <symbol id="truck" viewBox="0 0 120 50"><rect x="4" y="6" width="74" height="32" rx="3" fill="currentColor"/><path d="M80 14 L100 14 L114 28 L114 40 L80 40 Z" fill="currentColor" opacity=".85"/><path d="M86 18 L98 18 L108 28 L86 28 Z" fill="#cfe3ff"/><circle cx="24" cy="41" r="8" fill="#111"/><circle cx="54" cy="41" r="8" fill="#111"/><circle cx="98" cy="41" r="8" fill="#111"/></symbol>
+</svg>
+
+<style>
+.hero{background:var(--hw);color:#fff;padding-bottom:0}
+.hero .sign{border:3px solid #fff;border-radius:14px;padding:clamp(16px,3vw,28px);display:inline-block;max-width:100%}
+.hero h1{font-size:clamp(32px,5vw,52px);font-weight:800;margin:4px 0 8px}.hero p{max-width:60ch;margin:0}
+.exit{display:inline-block;background:#fff;color:var(--hw);font-weight:800;border-radius:6px;padding:0 10px;font-size:14px}
+nav.scroll{display:flex;gap:8px;padding-block:20px}
+nav a{flex:none;color:#fff;text-decoration:none;border:2px solid rgba(255,255,255,.5);border-radius:8px;padding:8px 14px;min-height:44px;display:flex;align-items:center;font-weight:600}
+nav a:hover{background:#fff;color:var(--hw)}
+</style>
+<header class="band hero"><div class="wrap">
+  <div class="sign"><span class="exit">25BCS302 · Module 3 · Case study</span>
+  <h1>Smart Vehicle Management System</h1>
+  <p>A depot where every vehicle is an object from one class family. Build vehicles, drive them and service them.</p></div>
+</div></header>
+
+<style>
+.tree{display:grid;gap:10px;justify-items:center;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:18px;position:relative}
+.lvl{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;position:relative}
+.node{background:var(--hw);color:#fff;border:2px solid #fff;outline:2px solid var(--hw);border-radius:10px;padding:8px 14px;min-height:44px;text-align:center;font-weight:700;line-height:1.2}
+.node small{display:block;font-weight:400;font-size:12px;opacity:.9}
+.node.abs{background:var(--bg);color:var(--hw);border-style:dashed}
+.node.ifc{background:var(--cone);outline-color:var(--cone)}
+.node.on{outline:3px solid var(--cone);outline-offset:3px}
+.arrow{font-size:14px;opacity:.7}
+.info{font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;width:100%;min-height:3.2em}
+.depot{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:20px}
+@media(max-width:900px){.depot{grid-template-columns:minmax(0,1fr)}}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.btn{border:0;border-radius:8px;min-height:44px;padding:8px 14px;font-weight:700;background:var(--hw);color:#fff}
+.btn.o{background:var(--cone);color:#1a0d05}.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.lanes{background:var(--road);border-radius:16px;padding:8px 0;min-height:120px}
+.lane{position:relative;height:96px;border-bottom:2px dashed rgba(255,255,255,.35);padding:8px 12px;color:#fff}
+.lane:last-child{border-bottom:0}
+.veh{position:absolute;bottom:8px;left:12px;width:96px;height:40px;transition:left .9s cubic-bezier(.3,.7,.3,1)}
+.veh svg{width:100%;height:100%}
+.plate{display:inline-block;background:#fff;color:#111;font:600 12px 'JetBrains Mono',monospace;border:1.5px solid #111;border-radius:4px;padding:0 5px}
+.lane .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px}
+.lane .acts{position:absolute;top:6px;right:8px;display:flex;gap:6px}
+.lane .acts button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;min-height:36px;padding:2px 8px;font-size:12px}
+.empty{color:#cfd6df;padding:30px 16px;text-align:center}
+.side{display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h3{font-size:19px}
+.out{background:#0d1b2a;color:#dbe8f7;border-radius:10px;padding:10px 12px;font:13px/1.5 'JetBrains Mono',monospace;white-space:pre;overflow-x:auto;margin:8px 0 0;min-height:48px}
+.out .e{color:#ff8a8a}
+#lens{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+#lens li{background:var(--bg);border-left:4px solid var(--line);border-radius:6px;padding:6px 10px}#lens li:first-child{border-left-color:var(--cone)}
+.small{font-size:14px;opacity:.8}
+</style>
+<section id="try" class="band"><div class="wrap">
+  <h2>Open the depot</h2>
+  <div class="tree" id="tree">
+    <div class="lvl"><button class="node ifc" data-n="Chargeable">Chargeable<small>interface</small></button><button class="node abs" data-n="Vehicle">Vehicle<small>abstract class</small></button><button class="node ifc" data-n="Trackable">Trackable<small>interface</small></button></div>
+    <div class="arrow">▲ extends ▲</div>
+    <div class="lvl"><button class="node" data-n="Car">Car<small>implements Trackable</small></button><button class="node" data-n="Truck">Truck</button></div>
+    <div class="arrow">▲ extends ▲</div>
+    <div class="lvl"><button class="node" data-n="ElectricCar">ElectricCar<small>final · implements Chargeable</small></button></div>
+    <div class="info" id="info">Tap a sign to see what that class or interface declares.</div>
+  </div>
+
+  <div class="depot">
+    <div>
+      <div class="btns" aria-label="Create vehicles">
+        <button class="btn" data-new="ElectricCar">new ElectricCar()</button><button class="btn" data-new="Car">new Car()</button><button class="btn" data-new="Truck">new Truck()</button><button class="btn g" data-new="Vehicle">new Vehicle()</button>
+      </div>
+      <div class="lanes" id="lanes"></div>
+      <div class="btns"><button class="btn o" id="acc">accelerate(40) for all</button><button class="btn" id="svc">Service report (dynamic dispatch)</button><button class="btn g" id="clr">Clear depot</button></div>
+      <div class="out" id="report">Report appears here.</div>
+    </div>
+  </div>
+</div></section>
+
+<script src="js/common.js"></script>
+<script src="js/fleet.js"></script>
+</body>
+</html>
